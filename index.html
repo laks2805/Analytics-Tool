@@ -1,0 +1,683 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vesper · KPIs, Sales, Settlements, Cashflow</title>
+  <meta name="description" content="Vesper — executive commerce analytics: KPIs, sales, settlements & cashflow (synthetic portfolio demo)." />
+  <!-- Dark theme is applied before paint to avoid any flash of light mode -->
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem("o2c-theme");
+        document.documentElement.setAttribute("data-theme", t === "dark" ? "dark" : "light");
+      } catch (e) { document.documentElement.setAttribute("data-theme", "light"); }
+    })();
+  </script>
+  <!-- Tailwind (layout/spacing utilities only; all colours come from styles.css CSS variables) -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="styles.css" />
+  <!-- Chart.js for the weekly-trend line chart -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <!-- SheetJS (xlsx-js-style) for formatted Excel export -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
+</head>
+<body>
+
+  <!-- ===================== SIDEBAR ===================== -->
+  <aside class="app-sidebar" id="app-sidebar">
+    <div class="px-4 py-3.5 flex items-center gap-2.5" style="border-bottom:1px solid var(--line)">
+      <div class="w-8 h-8 rounded-lg flex items-center justify-center" style="background:#2563eb;box-shadow:0 2px 8px rgba(37,99,235,.38)">
+        <!-- Vesper mark: interlocking ledger diamond + pulse -->
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 3l7 4.5v9L12 21 5 16.5v-9L12 3z" opacity="0.5"/>
+          <path d="M7 12.5h2.5l1.5-3.5 2 6 1.3-3H17"/>
+        </svg>
+      </div>
+      <div>
+        <div class="font-bold text-[14px] leading-tight tracking-tight">Vesper</div>
+        <div class="text-[9.5px] text-faint font-medium">KPIs · Sales · Settlements · Cashflow</div>
+      </div>
+    </div>
+    <nav class="flex-1 py-1.5 overflow-y-auto scrollbar-thin" id="sidebar-nav"></nav>
+    <div class="p-3 flex items-center justify-between" style="border-top:1px solid var(--line)">
+      <div class="flex items-center gap-2">
+        <div class="w-6 h-6 rounded-full flex items-center justify-center font-bold text-[10px]"
+             style="background:var(--surface-2);border:1px solid var(--line-strong);color:var(--sub)">LA</div>
+        <div class="leading-none">
+          <div class="text-[11px] font-semibold text-sub">Analyst</div>
+          <div class="text-[9.5px] text-faint">demo workspace</div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ===================== MAIN ===================== -->
+  <div class="app-main">
+
+    <!-- Portfolio demo banner -->
+    <div class="demo-banner">
+      <span class="ico" data-ico="shield" style="width:13px;height:13px"></span>
+      <span>Portfolio demo — all channels, figures, SKUs &amp; order records are 100% synthetic &amp; fictional. Not affiliated with any named platform.</span>
+    </div>
+
+    <!-- Top header -->
+    <header class="h-12 px-4 md:px-6 flex items-center justify-between sticky top-0 z-20"
+            style="background:var(--elev);border-bottom:1px solid var(--line)">
+      <div class="flex items-center gap-3">
+        <button class="md:hidden ico" data-ico="menu" id="btn-menu" style="width:18px;height:18px"></button>
+        <div class="flex items-center gap-2 text-[11.5px] text-sub">
+          <span>Home</span><span class="text-faint">•</span>
+          <span class="text-sub font-medium" id="breadcrumb-channel">D2C (Shopify UAE)</span>
+          <span class="text-faint">•</span>
+          <span class="font-semibold" id="breadcrumb-page">Overview</span>
+        </div>
+      </div>
+      <div class="flex items-center gap-3">
+        <div class="relative hidden sm:block w-72">
+          <span class="ico" data-ico="search" style="position:absolute;left:10px;top:7px;width:14px;height:14px"></span>
+          <input id="search-global" type="text" placeholder="Search any order ID…"
+                 class="field w-full" style="padding-left:30px" />
+        </div>
+        <button id="btn-theme" class="chip" title="Toggle dark / light">
+          <span class="ico" data-ico="moon" style="width:13px;height:13px"></span>
+          <span id="theme-label" class="font-medium">Dark mode</span>
+        </button>
+        <a href="#" class="text-[11.5px] text-sub hover:opacity-80 font-medium" onclick="return false">Sign out</a>
+      </div>
+    </header>
+
+    <main class="p-4 md:p-6 space-y-4 max-w-[1550px] mx-auto w-full">
+
+      <!-- ============== PAGE: EXECUTIVE OVERVIEW (All Channels) ============== -->
+      <div id="view-exec" class="view-panel space-y-4">
+        <div class="flex items-center justify-between flex-wrap gap-2">
+          <div>
+            <h1 class="text-[17px] font-bold flex items-center gap-2">
+              <span class="w-4 h-4 rounded-full flex items-center justify-center" style="background:var(--brand-soft);color:var(--brand)">
+                <span class="ico" data-ico="grid" style="width:10px;height:10px"></span></span>
+              All Channels — Executive Overview
+            </h1>
+            <p class="text-[11.5px] text-sub mt-0.5">Consolidated performance across noon, Amazon.ae, Namshi, Sharaf DG &amp; Spinneys UAE · 1 Apr – 28 Nov 2026 · all figures AED</p>
+          </div>
+          <button class="btn btn-brand" data-export="report">
+            <span class="ico" data-ico="download" style="width:13px;height:13px"></span><span>Export (Excel)</span>
+          </button>
+        </div>
+
+        <div class="card" style="padding:14px"><div class="filterbar" data-scope="exec"></div></div>
+
+        <!-- Consolidated KPI strip -->
+        <div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-3">
+          <div class="card p-3 space-y-0.5"><div class="kpi-lbl">Gross Sales</div><div class="kpi-val" id="exec-gross">—</div><div class="kpi-sub">all channels</div></div>
+          <div class="card p-3 space-y-0.5"><div class="kpi-lbl">Net Sales</div><div class="kpi-val" id="exec-net">—</div><div class="kpi-sub">after returns</div></div>
+          <div class="card p-3 space-y-0.5"><div class="kpi-lbl">Net Cash Settled</div><div class="kpi-val" id="exec-settled">—</div><div class="kpi-sub">in hand</div></div>
+          <div class="card p-3 space-y-0.5"><div class="kpi-lbl">Blended Collection</div><div class="kpi-val" id="exec-collection">—</div><div class="kpi-sub">cash ÷ net sales</div></div>
+          <div class="card p-3 space-y-0.5"><div class="kpi-lbl">Net Contribution Margin</div><div class="kpi-val" id="exec-margin">—</div><div class="kpi-sub">after CODB</div></div>
+          <div class="card p-3 space-y-0.5"><div class="kpi-lbl">Reconciliation Rate</div><div class="kpi-val" id="exec-recon">—</div><div class="kpi-sub">clean settlements</div></div>
+          <div class="card p-3 space-y-0.5"><div class="kpi-lbl">Open Receivables</div><div class="kpi-val" id="exec-receivables">—</div><div class="kpi-sub">to collect</div></div>
+        </div>
+
+        <!-- Executive insight cards -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+          <div class="card p-3.5 space-y-1" style="border-left:3px solid var(--pos)"><div class="kpi-lbl text-pos">Highest-margin channel</div><div class="font-bold text-sm" id="exec-ins-margin">—</div><div class="kpi-sub" id="exec-ins-margin-sub">—</div></div>
+          <div class="card p-3.5 space-y-1" style="border-left:3px solid var(--blue)"><div class="kpi-lbl" style="color:var(--blue)">Fastest settlement cycle</div><div class="font-bold text-sm" id="exec-ins-settle">—</div><div class="kpi-sub" id="exec-ins-settle-sub">—</div></div>
+          <div class="card p-3.5 space-y-1" style="border-left:3px solid var(--neg)"><div class="kpi-lbl text-neg">Highest return / CODB leakage</div><div class="font-bold text-sm" id="exec-ins-leak">—</div><div class="kpi-sub" id="exec-ins-leak-sub">—</div></div>
+        </div>
+
+        <!-- Comparative channel performance matrix -->
+        <div class="card p-3.5 space-y-2">
+          <h3 class="font-bold text-[13px]">Channel performance matrix</h3>
+          <div class="tbl-wrap">
+            <table class="tbl"><thead><tr><th>Channel</th><th class="num">Gross Sales</th><th class="num">Net Sales</th>
+              <th class="num">Return / RTO %</th><th class="num">Logistics %</th><th class="num">CODB %</th>
+              <th class="num">Net Margin (AED)</th><th class="num">Net Margin %</th></tr></thead>
+              <tbody id="exec-matrix-tbody"></tbody></table>
+          </div>
+        </div>
+
+        <!-- Executive multi-line trend (replaces bar + comparative charts) -->
+        <div class="card" style="padding:20px">
+          <div class="flex items-start justify-between flex-wrap gap-2">
+            <div>
+              <h3 class="font-bold text-sm">Sales &amp; Settlement Trajectory</h3>
+              <p class="text-[11px] text-faint">Weekly net performance across channels · Sunday to Saturday</p>
+            </div>
+            <div class="segswitch" data-trend="exec">
+              <button data-m="net" class="active">Net Sales (AED)</button>
+              <button data-m="gross">Gross Sales (AED)</button>
+              <button data-m="margin">Net Margin %</button>
+              <button data-m="retrto">Return / RTO %</button>
+            </div>
+          </div>
+          <div class="legendpills" id="exec-trend-legend" style="margin-top:14px"></div>
+          <div style="height:340px" class="w-full" style="margin-top:10px"><canvas id="chart-exec-trend"></canvas></div>
+          <p class="trend-cap" style="margin-top:10px">Click a channel pill to hide it and auto-scale the axis; double-click to isolate one channel. Hatched weeks are still within the 14-day settlement cycle (dashed lines) and will finalize as payouts clear.</p>
+        </div>
+      </div>
+
+      <!-- ============== PAGE: PROFITABILITY SUMMARY (All Channels) ============== -->
+      <div id="view-profitability" class="view-panel hidden space-y-4">
+        <div class="flex items-center justify-between flex-wrap gap-2">
+          <div>
+            <h1 class="text-[17px] font-bold flex items-center gap-2">
+              <span class="w-4 h-4 rounded-full flex items-center justify-center" style="background:var(--brand-soft);color:var(--brand)">
+                <span class="ico" data-ico="layers" style="width:10px;height:10px"></span></span>
+              Profitability Summary — P&amp;L to CM2
+            </h1>
+            <p class="text-[11.5px] text-sub mt-0.5" id="prof-subtitle">Channel-wise P&amp;L waterfall to Contribution Margin 2 · 1 Apr – 28 Nov 2026 · AED</p>
+          </div>
+          <button class="btn btn-brand" data-export="report">
+            <span class="ico" data-ico="download" style="width:13px;height:13px"></span><span>Export (Excel)</span>
+          </button>
+        </div>
+
+        <div class="card" style="padding:14px"><div class="filterbar" data-scope="prof"></div></div>
+
+        <!-- Executive profitability KPI strip -->
+        <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
+          <div class="card p-3 space-y-0.5"><div class="kpi-lbl">Net Revenue (excl VAT)</div><div class="kpi-val" id="prof-netrev">—</div><div class="kpi-sub">after 5% VAT</div></div>
+          <div class="card p-3 space-y-0.5"><div class="kpi-lbl">Gross Margin</div><div class="kpi-val" id="prof-gm">—</div><div class="kpi-sub" id="prof-gm-sub">—</div></div>
+          <div class="card p-3 space-y-0.5"><div class="kpi-lbl">Logistics &amp; Commission</div><div class="kpi-val" id="prof-logcom">—</div><div class="kpi-sub" id="prof-logcom-sub">—</div></div>
+          <div class="card p-3 space-y-0.5"><div class="kpi-lbl">Ad Spend</div><div class="kpi-val" id="prof-ad">—</div><div class="kpi-sub" id="prof-ad-sub">—</div></div>
+          <div class="card p-3 space-y-0.5"><div class="kpi-lbl">Contribution Margin 1</div><div class="kpi-val" id="prof-cm1">—</div><div class="kpi-sub" id="prof-cm1-sub">—</div></div>
+          <div class="card p-3 space-y-0.5" style="background:var(--brand-soft);border-color:var(--brand-line)"><div class="kpi-lbl text-brand">Contribution Margin 2</div><div class="kpi-val text-brand" id="prof-cm2">—</div><div class="kpi-sub" id="prof-cm2-sub">—</div></div>
+        </div>
+
+        <!-- Charts -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-3.5">
+          <div class="card" style="padding:20px">
+            <div class="flex items-center justify-between gap-2"><h3 class="font-bold text-sm">Channel profitability</h3>
+              <span class="text-[11px] text-faint">Net Revenue · CM1 · CM2 (AED)</span></div>
+            <div style="height:270px" class="w-full" style="margin-top:10px"><canvas id="chart-prof-compare"></canvas></div>
+          </div>
+          <div class="card" style="padding:20px">
+            <div class="flex items-center justify-between gap-2"><h3 class="font-bold text-sm">Unit Economics &amp; Margin Bridge</h3>
+              <span class="text-[11px] text-faint" id="prof-bridge-scope">Net Revenue → CM2</span></div>
+            <div id="prof-bridge" style="margin-top:12px"></div>
+            <div class="grid grid-cols-2 sm:grid-cols-5 gap-2" id="prof-perorder" style="margin-top:14px;border-top:1px solid var(--line);padding-top:12px"></div>
+          </div>
+        </div>
+
+        <!-- View switcher + P&L table -->
+        <div class="card p-3.5 space-y-3">
+          <div class="flex items-center justify-between flex-wrap gap-2">
+            <h3 class="font-bold text-[13px]">P&amp;L Statement</h3>
+            <div class="flex flex-wrap gap-1.5" id="prof-views"></div>
+          </div>
+          <div class="tbl-wrap"><div id="prof-table"></div></div>
+        </div>
+      </div>
+
+      <!-- ============== PAGE: OVERVIEW (per channel) ============== -->
+      <div id="view-overview" class="view-panel hidden space-y-4">
+        <div class="space-y-2.5">
+          <div class="flex items-center justify-between flex-wrap gap-2">
+            <div>
+              <h1 class="text-[17px] font-bold flex items-center gap-2">
+                <span class="w-4 h-4 rounded-full flex items-center justify-center"
+                      style="background:var(--pos-soft);color:var(--pos)">
+                  <span class="ico" data-ico="lock" style="width:10px;height:10px"></span></span>
+                <span id="overview-channel-title">D2C (Shopify UAE)</span> — Order-to-Cash Overview
+              </h1>
+              <p class="text-[11.5px] text-sub mt-0.5">
+                <span class="font-medium text-sub" id="overview-orders-count">0 orders</span> •
+                all dates (<span id="header-dates-range">2026-04-01 — 2026-11-28</span>) •
+                shipment, payment &amp; refund matched against receipts
+              </p>
+            </div>
+            <button class="btn btn-brand" data-export="report">
+              <span class="ico" data-ico="download" style="width:13px;height:13px"></span><span>Export (Excel)</span>
+            </button>
+          </div>
+
+          <div class="card" style="padding:14px"><div class="filterbar" data-scope="overview"></div></div>
+        </div>
+
+        <!-- Sales waterfall -->
+        <div class="space-y-1">
+          <div class="text-[10px] font-bold text-faint uppercase tracking-wider pl-0.5">Sales</div>
+          <div class="card p-3.5 flex items-center justify-between gap-2.5 flex-wrap">
+            <div class="min-w-0"><div class="wf-lbl">Total Sales</div><div class="wf-val" id="val-total-sales">—</div><div class="wf-sub" id="sub-total-sales">—</div></div>
+            <div class="op-circle">−</div>
+            <div class="min-w-0"><div class="wf-lbl">Cancellations</div><div class="wf-val" id="val-cancellations">—</div><div class="wf-sub" id="sub-cancellations">—</div></div>
+            <div class="op-circle">=</div>
+            <div class="min-w-0"><div class="wf-lbl">Sales after cancellations</div><div class="wf-val" id="val-sales-after-canc">—</div><div class="wf-sub" id="sub-sales-after-canc">—</div></div>
+            <div class="op-circle">−</div>
+            <div class="min-w-0"><div class="wf-lbl">Returns</div><div class="wf-val" id="val-returns">—</div><div class="wf-sub" id="sub-returns">—</div></div>
+            <div class="op-circle">=</div>
+            <div class="result-box min-w-[180px]">
+              <div class="flex items-center"><span class="text-[10px] font-bold text-brand uppercase tracking-wider">Net Sales</span><span class="pill-result">Result</span></div>
+              <div class="text-[20px] font-bold text-brand mt-0.5" id="val-net-sales">—</div>
+              <div class="text-[10.5px] text-brand font-medium" id="sub-net-sales">—</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Cash received waterfall -->
+        <div class="space-y-1">
+          <div class="text-[10px] font-bold text-faint uppercase tracking-wider pl-0.5">Cash Received</div>
+          <div class="card p-3.5 flex items-center justify-between gap-5 flex-wrap">
+            <div class="min-w-0 flex-1"><div class="wf-lbl">Forward Receipts</div><div class="wf-val" id="val-forward-receipts">—</div><div class="wf-sub" id="sub-forward-receipts">—</div></div>
+            <div class="op-circle">−</div>
+            <div class="min-w-0 flex-1"><div class="wf-lbl">Refunds Made</div><div class="wf-val" id="val-refunds-made">—</div><div class="wf-sub" id="sub-refunds-made">—</div></div>
+            <div class="op-circle">=</div>
+            <div class="result-box min-w-[200px]">
+              <div class="flex items-center"><span class="text-[10px] font-bold text-brand uppercase tracking-wider">Net Received</span><span class="pill-result">Result</span></div>
+              <div class="text-[20px] font-bold text-brand mt-0.5" id="val-net-received">—</div>
+              <div class="text-[10.5px] text-brand font-medium" id="sub-net-received">—</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Sales Timeline & Velocity (inside Overview) -->
+        <div class="card p-4 space-y-3">
+          <div class="flex items-center justify-between flex-wrap gap-2">
+            <div><h3 class="font-bold text-sm">Sales Timeline &amp; Velocity</h3>
+              <p class="text-[11px] text-faint" id="ov-tl-insight">—</p></div>
+            <div class="flex items-center gap-3 flex-wrap">
+              <div class="flex gap-1.5" id="tl-timeframe">
+                <button class="period-pill" data-tf="14">14D</button>
+                <button class="period-pill" data-tf="30">30D</button>
+                <button class="period-pill active" data-tf="90">90D</button>
+                <button class="period-pill" data-tf="ytd">YTD</button>
+              </div>
+              <div class="flex gap-1.5" id="tl-granularity">
+                <button class="period-pill active" data-gr="daily">Daily</button>
+                <button class="period-pill" data-gr="weekly">Weekly</button>
+              </div>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center gap-x-6 gap-y-1 text-[11px]">
+            <span class="text-sub">Avg run rate <strong id="ov-tl-runrate" class="text-ink">—</strong></span>
+            <span class="text-sub">Peak day <strong id="ov-tl-peak" class="text-ink">—</strong></span>
+            <span id="ov-tl-growth" class="font-semibold">—</span>
+          </div>
+          <div class="h-56 w-full"><canvas id="chart-overview-trend"></canvas></div>
+          <div class="flex flex-wrap gap-2 text-[10px]" id="ov-tl-spikes"></div>
+        </div>
+
+        <!-- KPI cards -->
+        <div class="grid grid-cols-2 lg:grid-cols-6 gap-3">
+          <div class="card p-3 space-y-0.5"><div class="kpi-lbl">Reconciliation Rate</div><div class="kpi-val" id="kpi-rec-rate">—</div><div class="kpi-sub" id="kpi-rec-sub">—</div></div>
+          <div class="card p-3 space-y-0.5"><div class="kpi-lbl">Collection vs Net Sales</div><div class="kpi-val" id="kpi-collection-rate">—</div><div class="kpi-sub" id="kpi-collection-sub">—</div></div>
+          <div class="card p-3 space-y-0.5"><div class="kpi-lbl">Average Order Value</div><div class="kpi-val" id="kpi-aov">—</div><div class="kpi-sub" id="kpi-aov-sub">—</div></div>
+          <div class="card p-3 space-y-0.5"><div class="kpi-lbl">Exchanges Open</div><div class="kpi-val" id="kpi-exchanges-count">—</div><div class="kpi-sub" id="kpi-exchanges-sub">—</div></div>
+          <div class="card p-3 space-y-0.5"><div class="kpi-lbl">Returns Received</div><div class="kpi-val" id="kpi-returns-count">—</div><div class="kpi-sub" id="kpi-returns-sub">—</div></div>
+          <div class="card p-3 space-y-0.5"><div class="kpi-lbl">Logistics Cost</div><div class="kpi-val" id="kpi-logistics">—</div><div class="kpi-sub" id="kpi-logistics-sub">—</div></div>
+        </div>
+
+        <!-- Receivable -->
+        <div class="space-y-1">
+          <div class="text-[10px] font-bold text-faint uppercase tracking-wider pl-0.5">Receivable (open)</div>
+          <div class="card p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between gap-3 flex-wrap">
+              <div class="min-w-0 flex-1"><div class="wf-lbl">Money not received</div><div class="wf-val" id="val-rec-money">—</div><div class="wf-sub" id="sub-rec-money">—</div></div>
+              <div class="op-circle">+</div>
+              <div class="min-w-0 flex-1"><div class="wf-lbl">Refunded, goods not back</div><div class="wf-val" id="val-rec-refunded">—</div><div class="wf-sub" id="sub-rec-refunded">—</div></div>
+              <div class="op-circle">+</div>
+              <div class="min-w-0 flex-1"><div class="wf-lbl">Exchange sent, original not back</div><div class="wf-val" id="val-rec-exchange">—</div><div class="wf-sub" id="sub-rec-exchange">—</div></div>
+              <div class="op-circle">=</div>
+              <div class="result-box min-w-[200px]">
+                <div class="flex items-center"><span class="text-[10px] font-bold text-brand uppercase tracking-wider">Receivable</span><span class="pill-result">Result</span></div>
+                <div class="text-[20px] font-bold text-brand mt-0.5" id="val-receivable-total">—</div>
+                <div class="text-[10.5px] text-brand font-medium" id="sub-receivable-total">—</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Breakdown panels — row 1 (progress-bar breakdowns with metric switcher) -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
+          <div class="card p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="font-bold text-[13px]">Receipts by channel</h3>
+              <select class="field metric-switch" data-metric="receipts" style="padding:2px 6px;font-size:10.5px">
+                <option value="value">Value (AED)</option><option value="orders">Order count</option></select>
+            </div>
+            <div class="space-y-2 text-xs" id="channel-receipts-list"></div>
+          </div>
+          <div class="card p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="font-bold text-[13px]">Payment mode</h3>
+              <select class="field metric-switch" data-metric="payment" style="padding:2px 6px;font-size:10.5px">
+                <option value="value">Value (AED)</option><option value="orders">Order count</option></select>
+            </div>
+            <div class="space-y-2 text-xs" id="payment-mode-list"></div>
+          </div>
+          <div class="card p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="font-bold text-[13px]">Courier partner</h3>
+              <select class="field metric-switch" data-metric="courier" style="padding:2px 6px;font-size:10.5px">
+                <option value="value">Value (AED)</option><option value="orders">Order count</option></select>
+            </div>
+            <div class="space-y-2 text-xs" id="courier-partner-list"></div>
+          </div>
+        </div>
+
+        <!-- Breakdown panels — row 2 -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
+          <div class="card p-3.5 space-y-2">
+            <h3 class="font-bold text-[13px]">Returns by cause</h3>
+            <table class="tbl"><thead><tr><th>Type</th><th class="num">Orders</th><th class="num">Units</th><th class="num">Value</th></tr></thead>
+              <tbody id="returns-cause-tbody"></tbody></table>
+          </div>
+          <div class="card p-3.5 space-y-1.5">
+            <div><h3 class="font-bold text-[13px]">Receivable ageing</h3>
+              <p class="text-[10px] text-faint">Aged from invoice date • over 30 d is overdue</p></div>
+            <table class="tbl"><thead><tr><th>Age</th><th class="num">Orders</th><th class="num">Owed</th></tr></thead>
+              <tbody id="ageing-tbody"></tbody></table>
+          </div>
+          <div class="card p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="font-bold text-[13px]">Recon status</h3>
+              <select class="field metric-switch" data-metric="recon" style="padding:2px 6px;font-size:10.5px">
+                <option value="orders">Order count</option><option value="value">Value (AED)</option></select>
+            </div>
+            <div class="space-y-2 text-xs" id="recon-status-list"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============== PAGE: RETURN INSIGHTS ============== -->
+      <div id="view-return-insights" class="view-panel hidden space-y-4">
+        <div class="space-y-2.5">
+          <div class="flex items-center justify-between flex-wrap gap-2">
+            <div>
+              <h1 class="text-[17px] font-bold flex items-center gap-2">
+                <span class="w-4 h-4 rounded-full flex items-center justify-center" style="background:var(--brand-soft);color:var(--brand)">
+                  <span class="ico" data-ico="trending-up" style="width:10px;height:10px"></span></span>
+                <span id="return-insights-title">Return insights</span>
+              </h1>
+              <p class="text-[11.5px] text-sub mt-0.5">1 Apr – 28 Nov 2026 • returns &amp; units sold through 28 Nov 2026</p>
+            </div>
+            <button class="btn btn-primary" data-export="orders">
+              <span class="ico" data-ico="download" style="width:13px;height:13px"></span><span>Export (CSV)</span>
+            </button>
+          </div>
+          <div class="card" style="padding:14px"><div class="filterbar" data-scope="ri"></div></div>
+        </div>
+
+        <div class="grid grid-cols-2 lg:grid-cols-6 gap-3">
+          <div class="card p-3 space-y-0.5"><div class="kpi-lbl">Customer Returns</div><div class="kpi-val" id="ri-kpi-returns-pct">—</div><div class="kpi-sub" id="ri-kpi-returns-sub">—</div></div>
+          <div class="card p-3 space-y-0.5"><div class="kpi-lbl">RTO</div><div class="kpi-val" id="ri-kpi-rto-pct">—</div><div class="kpi-sub" id="ri-kpi-rto-sub">—</div></div>
+          <div class="card p-3 space-y-0.5"><div class="kpi-lbl">Units Sold</div><div class="kpi-val" id="ri-kpi-units-sold">—</div><div class="kpi-sub" id="ri-kpi-units-sold-sub">—</div></div>
+          <div class="card p-3 space-y-0.5"><div class="kpi-lbl">Refund vs Exchange</div><div class="kpi-val" id="ri-kpi-refund-exch">—</div><div class="kpi-sub" id="ri-kpi-refund-exch-sub">—</div></div>
+          <div class="card p-3 space-y-0.5"><div class="kpi-lbl">Size &amp; Fit Share</div><div class="kpi-val" id="ri-kpi-size-fit">—</div><div class="kpi-sub" id="ri-kpi-size-fit-sub">—</div></div>
+          <div class="card p-3 space-y-0.5"><div class="kpi-lbl">Reason Not Captured</div><div class="kpi-val" id="ri-kpi-reason-none">—</div><div class="kpi-sub" id="ri-kpi-reason-none-sub">—</div></div>
+        </div>
+
+        <div class="flex items-center gap-1 pt-1" style="border-bottom:1px solid var(--line)">
+          <button class="sub-tab-btn active" data-subtab="reasons">Reasons</button>
+          <button class="sub-tab-btn" data-subtab="weekly-trend">Weekly trend</button>
+          <button class="sub-tab-btn" data-subtab="top-skus">Top SKUs by reason</button>
+          <button class="sub-tab-btn" data-subtab="category-heatmap">Category × Reason</button>
+        </div>
+
+        <div id="subtab-reasons" class="space-y-4">
+          <div class="card p-3.5 space-y-2">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-bold" id="reason-mix-title">Reason mix</span>
+              <span class="text-[11px] text-faint">share of all customer returns</span>
+            </div>
+            <div class="w-full flex rounded-full overflow-hidden h-3" style="background:var(--line)" id="reason-mix-bar"></div>
+            <div class="flex flex-wrap items-center gap-3.5 text-[11px] text-sub pt-1" id="reason-mix-legend"></div>
+          </div>
+          <div class="card p-3.5 space-y-2">
+            <div class="text-xs font-bold">Reasons and sub-reasons</div>
+            <div class="tbl-wrap">
+              <table class="tbl">
+                <thead><tr><th>Reason</th><th class="num">Returns</th><th class="num">% All</th><th class="num">% Group</th>
+                  <th class="num">Refund</th><th class="num">Exchange</th><th class="num">Not Known</th><th class="num">Exch %</th>
+                  <th class="num">Up / Down</th><th class="num">Value</th></tr></thead>
+                <tbody id="reasons-hierarchy-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div id="subtab-weekly-trend" class="space-y-4 hidden">
+          <div class="card" style="padding:20px">
+            <div class="flex items-start justify-between flex-wrap gap-2">
+              <div><h3 class="font-bold text-sm">Returns Trajectory</h3>
+                <p class="text-[11px] text-faint">Weekly returns by reason · Sunday to Saturday</p></div>
+              <div class="segswitch" data-trend="ri">
+                <button data-m="returns" class="active">Returns</button>
+                <button data-m="refund">Refund</button>
+                <button data-m="exchange">Exchange</button>
+              </div>
+            </div>
+            <div class="legendpills" id="ri-trend-legend" style="margin-top:14px"></div>
+            <div style="height:300px" class="w-full" style="margin-top:10px"><canvas id="chart-weekly-trend"></canvas></div>
+            <p class="trend-cap" style="margin-top:10px">Click a reason pill to hide it and auto-scale the axis; double-click to isolate one reason. The final weeks (dashed) are still inside the 14-day returns-settlement window and may rise as claims finalize.</p>
+          </div>
+          <div class="card p-3.5 space-y-2">
+            <div class="font-bold text-xs">Returns by week (34 weeks)</div>
+            <div class="tbl-wrap">
+              <table class="tbl">
+                <thead><tr><th>Week</th><th class="num">Returns</th><th class="num">Refund</th><th class="num">Exchange</th>
+                  <th class="num">Size &amp; Fit</th><th class="num">Quality</th><th class="num">Damaged</th><th class="num">Wrong</th>
+                  <th class="num">Chg Mind</th><th class="num">Other</th><th class="num">No Reason</th><th class="num">RTO</th>
+                  <th class="num">Units</th><th class="num">Per 100</th></tr></thead>
+                <tbody id="weekly-trend-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div id="subtab-top-skus" class="space-y-4 hidden">
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3.5" id="top-skus-grid"></div>
+        </div>
+
+        <div id="subtab-category-heatmap" class="space-y-3 hidden">
+          <div class="card p-3.5 space-y-2">
+            <div class="text-xs font-bold">Category × reason (5 categories)</div>
+            <div class="tbl-wrap">
+              <table class="tbl">
+                <thead><tr><th>Category</th><th class="num">Size &amp; Fit</th><th class="num">Quality</th><th class="num">Damaged</th>
+                  <th class="num">Wrong</th><th class="num">Chg Mind</th><th class="num">Other</th><th class="num">No Reason</th>
+                  <th class="num">Returns</th><th class="num">RTO</th><th class="num">Units Sold</th><th class="num">Return Rate</th></tr></thead>
+                <tbody id="category-heatmap-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============== PAGE: CATEGORY P&L ============== -->
+      <div id="view-category-pnl" class="view-panel hidden space-y-4">
+        <div class="flex items-center justify-between pb-3 flex-wrap gap-2" style="border-bottom:1px solid var(--line)">
+          <div>
+            <h1 class="text-[17px] font-bold flex items-center gap-2">
+              <span class="w-4 h-4 rounded-full flex items-center justify-center" style="background:rgba(59,130,246,.14);color:var(--blue)">
+                <span class="ico" data-ico="pie" style="width:10px;height:10px"></span></span>
+              <span id="category-pnl-title">Category P&amp;L</span>
+            </h1>
+            <p class="text-[11.5px] text-sub mt-0.5" id="category-pnl-subtitle">—</p>
+          </div>
+          <button class="btn btn-brand" data-export="category-pnl">
+            <span class="ico" data-ico="download" style="width:13px;height:13px"></span><span>Export (CSV)</span>
+          </button>
+        </div>
+        <div class="space-y-4" id="category-pnl-tables-container"></div>
+      </div>
+
+      <!-- ============== PAGE: ORDERS / RECON TABLE ============== -->
+      <div id="view-orders" class="view-panel hidden space-y-3">
+        <div class="flex items-center justify-between flex-wrap gap-2">
+          <div>
+            <h2 class="text-sm font-bold" id="orders-page-title">Orders Ledger</h2>
+            <p class="text-[11px] text-faint">Full reconciling order ledger • strip ties to the channel Overview • click a row for its charge waterfall.</p>
+          </div>
+          <button class="btn btn-ghost" data-export="orders">
+            <span class="ico" data-ico="download" style="width:13px;height:13px"></span><span>Export (CSV)</span>
+          </button>
+        </div>
+
+        <!-- Reconciliation strip: live sums of the filtered ledger -->
+        <div class="card p-0 overflow-hidden">
+          <div id="orders-recon-strip" class="recon-strip"></div>
+        </div>
+
+        <div class="card p-3.5 space-y-2.5">
+          <!-- status filter pills -->
+          <div id="orders-status-pills" class="status-pillbar"></div>
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <input type="text" id="order-search" placeholder="Search by Order ID or SKU…" class="field" style="width:260px" />
+            <div class="flex items-center gap-2 flex-wrap">
+              <select id="select-category-filter" class="field"><option value="ALL">All categories</option></select>
+              <select id="select-orders-limit" class="field">
+                <option value="50">50 / page</option>
+                <option value="100">100 / page</option>
+              </select>
+            </div>
+          </div>
+          <div class="tbl-wrap">
+            <table class="tbl">
+              <thead><tr><th>Order ID</th><th>Date</th><th>Category / SKU</th><th>Payment</th><th>Status</th>
+                <th class="num">Gross Value</th><th class="num">Return / Cancel</th><th class="num">Customer Refund</th>
+                <th class="num">Fees &amp; Logistics</th><th class="num">Net Cash Settled</th></tr></thead>
+              <tbody id="orders-table-tbody"></tbody>
+            </table>
+          </div>
+          <div class="flex items-center justify-between text-xs text-sub pt-1 flex-wrap gap-2">
+            <div id="table-page-info">—</div>
+            <div class="flex items-center gap-2">
+              <span id="orders-page-indicator" class="text-faint">Page 1 / 1</span>
+              <div class="flex items-center gap-1">
+                <span class="text-faint">Jump</span>
+                <input type="number" id="orders-jump" min="1" class="field" style="width:64px;padding:3px 6px" placeholder="1" />
+              </div>
+              <button id="btn-table-prev" class="btn btn-ghost">Prev</button>
+              <button id="btn-table-next" class="btn btn-ghost">Next</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============== PAGE: SKU P&L ============== -->
+      <div id="view-sku-pnl" class="view-panel hidden space-y-3">
+        <div class="flex items-center justify-between flex-wrap gap-2">
+          <div>
+            <h2 class="text-sm font-bold" id="sku-pnl-title">SKU Unit Economics &amp; P&amp;L</h2>
+            <p class="text-[11px] text-faint">85-SKU catalog, computed from the order ledger • sum of all SKUs ties to Category P&amp;L &amp; Overview.</p>
+          </div>
+          <button class="btn btn-ghost" data-export="sku-pnl">
+            <span class="ico" data-ico="download" style="width:13px;height:13px"></span><span>Export (CSV)</span>
+          </button>
+        </div>
+        <div class="card p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <input type="text" id="sku-search" placeholder="Search by SKU code or product…" class="field" style="width:260px" />
+            <div class="flex items-center gap-2 flex-wrap">
+              <select id="select-sku-category" class="field"><option value="ALL">All categories</option></select>
+              <button id="btn-sku-showall" class="btn btn-ghost">Show all</button>
+            </div>
+          </div>
+          <div class="tbl-wrap">
+            <table class="tbl sku-tbl">
+              <thead><tr>
+                <th data-sort="sku" class="sortable">SKU</th><th>Product</th><th>Category</th>
+                <th data-sort="gross" class="num sortable">Gross Sales</th>
+                <th data-sort="retPct" class="num sortable">Return %</th>
+                <th data-sort="netRev" class="num sortable">Net Revenue</th>
+                <th data-sort="cogs" class="num sortable">COGS</th>
+                <th data-sort="gmPct" class="num sortable">GM %</th>
+                <th data-sort="logPct" class="num sortable">Logistics %</th>
+                <th data-sort="cm1" class="num sortable">CM1</th>
+                <th data-sort="cm2" class="num sortable">CM2</th>
+              </tr></thead>
+              <tbody id="sku-pnl-tbody"></tbody>
+              <tfoot id="sku-pnl-tfoot"></tfoot>
+            </table>
+          </div>
+          <div class="flex items-center justify-between text-xs text-sub pt-1 flex-wrap gap-2">
+            <div id="sku-page-info">—</div>
+            <div class="flex items-center gap-2">
+              <span id="sku-page-indicator" class="text-faint">Page 1 / 1</span>
+              <button id="btn-sku-prev" class="btn btn-ghost">Prev</button>
+              <button id="btn-sku-next" class="btn btn-ghost">Next</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- ===================== ORDER DRILLDOWN MODAL ===================== -->
+  <div id="timeline-modal" class="modal-backdrop">
+    <div class="modal-drawer p-5 flex flex-col justify-between" style="max-width:900px">
+      <div class="space-y-3.5">
+        <div class="flex items-center justify-between pb-2.5" style="border-bottom:1px solid var(--line)">
+          <div>
+            <div class="flex items-center gap-2"><h3 class="text-sm font-bold" id="modal-order-ref">Order</h3>
+              <span class="badge" id="modal-status-badge">—</span></div>
+            <p class="text-[11px] text-faint mt-0.5" id="modal-order-subtext">—</p>
+          </div>
+          <button id="btn-close-modal" class="ico" data-ico="x" style="width:18px;height:18px"></button>
+        </div>
+
+        <!-- 4-card inspector -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <!-- Top-left: Order Journey -->
+          <div class="card p-3 space-y-2.5" style="box-shadow:none">
+            <div class="text-[11px] font-bold text-sub uppercase tracking-wider">Order journey</div>
+            <div id="modal-journey" class="text-xs"></div>
+          </div>
+
+          <!-- Top-right: Settlement Waterfall & charge hierarchy -->
+          <div class="card p-3 space-y-2" style="box-shadow:none">
+            <div class="text-[11px] font-bold text-sub uppercase tracking-wider">Settlement waterfall</div>
+            <div id="modal-waterfall" class="text-xs"></div>
+            <div id="modal-lines-wrap" class="hidden">
+              <div class="text-[11px] font-bold text-sub uppercase tracking-wider pt-1">SKU line items</div>
+              <div class="tbl-wrap"><table class="tbl"><thead><tr><th>SKU</th><th class="num">Qty</th><th>Status</th><th class="num">Total</th></tr></thead>
+                <tbody id="modal-lines-tbody"></tbody></table></div>
+            </div>
+          </div>
+
+          <!-- Bottom-left: Order & Fulfilment -->
+          <div class="card p-3 space-y-2" style="box-shadow:none">
+            <div class="text-[11px] font-bold text-sub uppercase tracking-wider">Order &amp; fulfilment</div>
+            <div class="grid grid-cols-2 gap-x-3 gap-y-2 text-xs" id="modal-orderinfo"></div>
+          </div>
+
+          <!-- Bottom-right: Reconciliation Audit -->
+          <div class="card p-3 space-y-2" style="box-shadow:none">
+            <div class="text-[11px] font-bold text-sub uppercase tracking-wider">Reconciliation audit</div>
+            <div class="grid grid-cols-2 gap-x-3 gap-y-2 text-xs" id="modal-audit"></div>
+            <div class="result-box flex items-center justify-between">
+              <span class="text-[10px] font-bold text-brand uppercase tracking-wider" id="modal-actual-gap-label">Net cash settled</span>
+              <span class="font-bold text-sm" id="modal-actual-gap">—</span></div>
+          </div>
+        </div>
+
+        <div id="modal-family-box" class="hidden result-box space-y-1 text-xs">
+          <div class="font-bold text-brand flex items-center justify-between text-[11px]">
+            <span>Exchange family — connected orders</span>
+            <span class="text-[9.5px] font-semibold text-brand uppercase" id="modal-hierarchy-label"></span>
+          </div>
+          <div id="modal-family-list" class="space-y-1"></div>
+        </div>
+      </div>
+      <div class="pt-2.5 mt-3 flex items-center justify-between text-[11px] text-sub" style="border-top:1px solid var(--line)">
+        <span id="modal-footer-ref">—</span>
+        <button id="btn-copy-modal-json" class="btn btn-ghost">Copy JSON row</button>
+      </div>
+    </div>
+  </div>
+
+  <style>
+    /* tiny label helpers shared by waterfall + KPI cards */
+    .wf-lbl { font-size:10px; font-weight:700; color:var(--faint); text-transform:uppercase; letter-spacing:.04em; }
+    .wf-val { font-size:19px; font-weight:700; color:var(--ink); margin-top:2px; }
+    .wf-sub { font-size:10.5px; color:var(--faint); }
+    .kpi-lbl { font-size:9.5px; font-weight:700; color:var(--faint); text-transform:uppercase; letter-spacing:.04em; }
+    .kpi-val { font-size:18px; font-weight:700; color:var(--ink); }
+    .kpi-sub { font-size:10.5px; color:var(--sub); line-height:1.3; }
+  </style>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
